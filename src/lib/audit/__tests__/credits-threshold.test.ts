@@ -1,10 +1,11 @@
 import { describe, it, expect } from 'vitest';
 import { runAudit } from '../engine';
-import { CREDEX_THRESHOLD_MONTHLY } from '@/data/pricing';
+import { CONFIG } from '@/lib/config';
 
 describe('credits threshold — Credex CTA logic', () => {
   it('sets credexRelevant=true when total savings exceed $500/mo', () => {
-    // cursor-enterprise × 20 seats = $1200/mo; huge oversized (team of 5)
+    // cursor-enterprise × 30 seats = $1800/mo; team of 5 → oversized buffer of 6, excess 24 seats.
+    // 24 seats × $40/seat = $960 savings.
     const result = runAudit({
       tools: [
         {
@@ -17,7 +18,7 @@ describe('credits threshold — Credex CTA logic', () => {
       teamSize: 5,
       primaryUseCase: 'coding',
     });
-    expect(result.totalMonthlySavings).toBeGreaterThan(CREDEX_THRESHOLD_MONTHLY);
+    expect(result.totalMonthlySavings).toBeGreaterThan(CONFIG.CREDEX_SAVINGS_THRESHOLD_MONTHLY);
     expect(result.credexRelevant).toBe(true);
   });
 
@@ -37,8 +38,7 @@ describe('credits threshold — Credex CTA logic', () => {
     expect(result.credexRelevant).toBe(false);
   });
 
-  it('credexRelevant threshold is exactly $500 (boundary)', () => {
-    // Manufacture a scenario with exactly $500 savings
+  it('credexRelevant threshold boundary check', () => {
     const result = runAudit({
       tools: [
         {
@@ -58,6 +58,6 @@ describe('credits threshold — Credex CTA logic', () => {
       primaryUseCase: 'coding',
     });
     // Just verify the boolean matches the threshold
-    expect(result.credexRelevant).toBe(result.totalMonthlySavings >= CREDEX_THRESHOLD_MONTHLY);
+    expect(result.credexRelevant).toBe(result.totalMonthlySavings > CONFIG.CREDEX_SAVINGS_THRESHOLD_MONTHLY);
   });
 });

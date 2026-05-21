@@ -1,4 +1,4 @@
-import type { Plan, ToolId } from '@/types';
+import type { Plan, ToolId, UseCase } from '@/types';
 
 /**
  * Pricing data verified as of 2025-05-21.
@@ -26,7 +26,6 @@ export const PLANS: Plan[] = [
     name: 'Pro',
     pricePerSeatPerMonth: 20,
     minSeats: 1,
-    maxSeats: null,
     useCases: ['coding'],
     features: ['Unlimited completions', '500 fast requests/mo', 'Claude 3.5 / GPT-4o'],
     sourcePricingPageUrl: 'https://cursor.com/pricing',
@@ -38,7 +37,6 @@ export const PLANS: Plan[] = [
     name: 'Business',
     pricePerSeatPerMonth: 40,
     minSeats: 1,
-    maxSeats: null,
     useCases: ['coding'],
     features: ['All Pro features', 'SSO', 'Centralized billing', 'Admin dashboard', 'Privacy mode'],
     sourcePricingPageUrl: 'https://cursor.com/pricing',
@@ -50,7 +48,6 @@ export const PLANS: Plan[] = [
     name: 'Enterprise',
     pricePerSeatPerMonth: 60,
     minSeats: 20,
-    maxSeats: null,
     useCases: ['coding'],
     features: ['All Business features', 'Custom models', 'Dedicated support', 'SLA'],
     sourcePricingPageUrl: 'https://cursor.com/pricing',
@@ -76,7 +73,6 @@ export const PLANS: Plan[] = [
     name: 'Business',
     pricePerSeatPerMonth: 19,
     minSeats: 1,
-    maxSeats: null,
     useCases: ['coding'],
     features: ['All Individual', 'Policy management', 'Audit logs', 'IP indemnity'],
     sourcePricingPageUrl: 'https://github.com/features/copilot/plans',
@@ -88,7 +84,6 @@ export const PLANS: Plan[] = [
     name: 'Enterprise',
     pricePerSeatPerMonth: 39,
     minSeats: 1,
-    maxSeats: null,
     useCases: ['coding'],
     features: ['All Business', 'Repo-aware chat', 'PR summaries', 'Fine-tuned models'],
     sourcePricingPageUrl: 'https://github.com/features/copilot/plans',
@@ -138,7 +133,6 @@ export const PLANS: Plan[] = [
     name: 'Team',
     pricePerSeatPerMonth: 30,
     minSeats: 5,
-    maxSeats: null,
     useCases: ['coding', 'writing', 'research', 'data', 'mixed'],
     features: ['All Pro features', 'Team collaboration', 'Admin controls', 'Larger context'],
     sourcePricingPageUrl: 'https://www.anthropic.com/pricing',
@@ -150,7 +144,6 @@ export const PLANS: Plan[] = [
     name: 'Enterprise',
     pricePerSeatPerMonth: 60,
     minSeats: 10,
-    maxSeats: null,
     useCases: ['coding', 'writing', 'research', 'data', 'mixed'],
     features: ['All Team features', 'SSO/SCIM', 'Custom retention', 'SLA'],
     sourcePricingPageUrl: 'https://www.anthropic.com/pricing',
@@ -160,9 +153,8 @@ export const PLANS: Plan[] = [
     id: 'claude-api',
     toolId: 'claude',
     name: 'API (direct)',
-    pricePerSeatPerMonth: 0, // usage-based, user enters actual spend
+    pricePerSeatPerMonth: 0,
     minSeats: 1,
-    maxSeats: null,
     useCases: ['coding', 'writing', 'research', 'data', 'mixed'],
     features: ['Pay per token', 'All models', 'No seat limits'],
     sourcePricingPageUrl: 'https://www.anthropic.com/pricing',
@@ -188,7 +180,6 @@ export const PLANS: Plan[] = [
     name: 'Team',
     pricePerSeatPerMonth: 30,
     minSeats: 2,
-    maxSeats: null,
     useCases: ['writing', 'research', 'data', 'mixed'],
     features: ['All Plus', 'Admin console', 'Data excluded from training', 'GPT-4o 32k'],
     sourcePricingPageUrl: 'https://openai.com/chatgpt/pricing',
@@ -200,7 +191,6 @@ export const PLANS: Plan[] = [
     name: 'Enterprise',
     pricePerSeatPerMonth: 60,
     minSeats: 10,
-    maxSeats: null,
     useCases: ['writing', 'research', 'data', 'mixed'],
     features: ['All Team', 'SSO', 'Unlimited GPT-4', 'Advanced security', 'SLA'],
     sourcePricingPageUrl: 'https://openai.com/chatgpt/pricing',
@@ -210,9 +200,8 @@ export const PLANS: Plan[] = [
     id: 'chatgpt-api',
     toolId: 'chatgpt',
     name: 'API (direct)',
-    pricePerSeatPerMonth: 0, // usage-based
+    pricePerSeatPerMonth: 0,
     minSeats: 1,
-    maxSeats: null,
     useCases: ['coding', 'writing', 'research', 'data', 'mixed'],
     features: ['Pay per token', 'All models', 'Full API access'],
     sourcePricingPageUrl: 'https://openai.com/api/pricing',
@@ -224,9 +213,8 @@ export const PLANS: Plan[] = [
     id: 'anthropic-api-payg',
     toolId: 'anthropic-api',
     name: 'Pay-as-you-go',
-    pricePerSeatPerMonth: 0, // usage-based
+    pricePerSeatPerMonth: 0,
     minSeats: 1,
-    maxSeats: null,
     useCases: ['coding', 'writing', 'research', 'data', 'mixed'],
     features: ['Haiku / Sonnet / Opus', 'Pay per token', 'Batch API discounts (50%)'],
     sourcePricingPageUrl: 'https://www.anthropic.com/pricing',
@@ -238,9 +226,8 @@ export const PLANS: Plan[] = [
     id: 'openai-api-payg',
     toolId: 'openai-api',
     name: 'Pay-as-you-go',
-    pricePerSeatPerMonth: 0, // usage-based
+    pricePerSeatPerMonth: 0,
     minSeats: 1,
-    maxSeats: null,
     useCases: ['coding', 'writing', 'research', 'data', 'mixed'],
     features: ['GPT-4o / o1 / o3', 'Pay per token', 'Batch API (50% discount)'],
     sourcePricingPageUrl: 'https://openai.com/api/pricing',
@@ -266,7 +253,6 @@ export const PLANS: Plan[] = [
     name: 'Gemini for Google Workspace',
     pricePerSeatPerMonth: 20,
     minSeats: 1,
-    maxSeats: null,
     useCases: ['writing', 'research', 'data', 'mixed'],
     features: ['Gemini in Docs/Sheets/Slides/Gmail', 'Meet AI features'],
     sourcePricingPageUrl: 'https://workspace.google.com/intl/en/pricing/gemini/',
@@ -276,9 +262,8 @@ export const PLANS: Plan[] = [
     id: 'gemini-api',
     toolId: 'gemini',
     name: 'API (Google AI Studio)',
-    pricePerSeatPerMonth: 0, // usage-based
+    pricePerSeatPerMonth: 0,
     minSeats: 1,
-    maxSeats: null,
     useCases: ['coding', 'writing', 'research', 'data', 'mixed'],
     features: ['Gemini 1.5 Pro/Flash', 'Free tier available', 'Pay per token above free'],
     sourcePricingPageUrl: 'https://ai.google.dev/pricing',
@@ -304,7 +289,6 @@ export const PLANS: Plan[] = [
     name: 'Pro',
     pricePerSeatPerMonth: 15,
     minSeats: 1,
-    maxSeats: null,
     useCases: ['coding'],
     features: ['Unlimited Cascade flows', 'Priority models', '500 credits/mo included'],
     sourcePricingPageUrl: 'https://windsurf.com/pricing',
@@ -316,7 +300,6 @@ export const PLANS: Plan[] = [
     name: 'Teams',
     pricePerSeatPerMonth: 35,
     minSeats: 3,
-    maxSeats: null,
     useCases: ['coding'],
     features: ['All Pro', 'Centralized billing', 'Team analytics', 'SSO'],
     sourcePricingPageUrl: 'https://windsurf.com/pricing',
@@ -347,19 +330,11 @@ export const TOOL_NAMES: Record<ToolId, string> = {
   windsurf: 'Windsurf',
 };
 
-/** Cross-tool alternatives by use case (toolId → preferred alternatives) */
-export const ALTERNATIVES: Partial<Record<ToolId, ToolId[]>> = {
-  cursor: ['windsurf', 'github-copilot'],
-  'github-copilot': ['cursor', 'windsurf'],
-  windsurf: ['cursor', 'github-copilot'],
-  claude: ['chatgpt'],
-  chatgpt: ['claude'],
-  'anthropic-api': ['openai-api'],
-  'openai-api': ['anthropic-api'],
+/** Ranked list of recommended tools per use case for cross-tool alternatives */
+export const CAPABILITY_RANKINGS: Record<UseCase, ToolId[]> = {
+  coding: ['cursor', 'windsurf', 'github-copilot', 'claude', 'chatgpt'],
+  writing: ['claude', 'chatgpt', 'gemini'],
+  research: ['claude', 'chatgpt', 'gemini'],
+  data: ['chatgpt', 'claude', 'gemini'],
+  mixed: ['chatgpt', 'claude', 'gemini'],
 };
-
-/** Credex monthly savings threshold — above this, surface the Credex CTA */
-export const CREDEX_THRESHOLD_MONTHLY = 500;
-
-/** Minimum annual spend for Credex credits to be worth it */
-export const CREDEX_CREDITS_MIN_ANNUAL = 2000;

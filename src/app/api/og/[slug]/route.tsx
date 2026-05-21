@@ -1,5 +1,25 @@
 import { ImageResponse } from 'next/og';
-import { supabase } from '@/lib/supabase';
+
+/*
+ * IMPLEMENTATION PLAN: OG Images via @vercel/og (Satori)
+ * 
+ * 1. Files modified: `src/app/api/og/[slug]/route.tsx`
+ * 2. Dependencies: `@vercel/og` (built into Next.js App Router)
+ * 3. Environment Variables: `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`
+ * 4. Step-by-step implementation order:
+ *    a) Export `runtime = 'edge'` for low-latency generation.
+ *    b) Extract `slug` from the request `params`.
+ *    c) Fetch the audit `result` JSON from Supabase using the REST API (since pg won't work on edge).
+ *    d) Calculate layout dynamically. If `totalMonthlySavings` > 0, show savings; else show "Highly Optimized".
+ *    e) Return `ImageResponse` with embedded React (HTML/CSS layout).
+ * 5. Edge cases and failure modes:
+ *    - Slug not found: Catch error and return a 500 error response.
+ *    - Database timeout: Edge function times out (10s limit). Handled via basic try/catch.
+ * 6. How to test locally:
+ *    - Complete an audit to generate a `slug`.
+ *    - Navigate browser to `http://localhost:3000/api/og/{slug}`.
+ *    - Check the resulting 1200x630 image. Use `ngrok` + Twitter Card Validator to verify social unfurling.
+ */
 
 export const runtime = 'edge';
 
@@ -32,7 +52,8 @@ export async function GET(
 
     const result = data[0].result;
     const savings = result.totalMonthlySavings || 0;
-    const isOptimal = result.isOptimal;
+    // Check if any tool has savings
+    const isOptimal = savings === 0;
 
     return new ImageResponse(
       (
@@ -100,7 +121,7 @@ export async function GET(
                   ${savings.toLocaleString()}<span style={{ fontSize: '48px', color: '#71717a' }}>/mo</span>
                 </span>
                 <span style={{ fontSize: '24px', color: '#a1a1aa' }}>
-                  That's ${(savings * 12).toLocaleString()}/yr.
+                  That&apos;s ${(savings * 12).toLocaleString()}/yr.
                 </span>
               </div>
             )}
@@ -112,7 +133,7 @@ export async function GET(
         height: 630,
       }
     );
-  } catch (e: any) {
+  } catch (e: unknown) {
     console.error(e);
     return new Response(`Failed to generate image`, {
       status: 500,

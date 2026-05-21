@@ -1,65 +1,121 @@
-import type { AuditInput, AuditResult, ToolAuditResult } from '@/types';
-import { PLAN_MAP, TOOL_NAMES, CREDEX_THRESHOLD_MONTHLY } from '@/data/pricing';
-import { getBestRecommendation } from './rules';
+import type { AuditInput, AuditResult, ToolAuditResult, ToolEntry } from './types';
+import { PLAN_MAP, TOOL_NAMES } from '@/data/pricing';
+import { CONFIG } from '@/lib/config';
+import { 
+  checkOversizedSeats, 
+  checkAboveListPrice,
+  checkOverqualifiedTier,
+  checkCrossToolAlternative,
+  type RuleResult
+} from './rules';
 
 /**
- * Core audit engine — pure function, no I/O, no side effects.
- *
- * Time complexity:  O(T × P) where T = tools selected (≤8), P = plans per tool (≤6)
- * Space complexity: O(T) — one ToolAuditResult per tool
- *
- * @param input - Validated user input from the form
- * @returns Full AuditResult with per-tool breakdown and totals
+ * Audit Engine Core
+ * Complexity: O(T * (P + A)) where T=tools, P=plans per tool, A=alternative tools checked.
+ * 
+ * The rules run in priority order. A higher-priority finding short-circuits 
+ * lower-priority ones for that tool. A tool flagged as oversized is not 
+ * additionally flagged as a cross-tool switch candidate — one actionable 
+ * recommendation per tool.
  */
-export function runAudit(input: AuditInput): Omit<AuditResult, 'auditId' | 'slug' | 'summary' | 'createdAt'> {
-  const perTool: ToolAuditResult[] = [];
-  let totalMonthlySpend = 0;
+export function runAudit(input: AuditInput): AuditResult {
+  const { tools, teamSize, primaryUseCase } = input;
+  
   let totalMonthlySavings = 0;
+  const perTool: ToolAuditResult[] = [];
 
-  for (const entry of input.tools) {
-    totalMonthlySpend += entry.currentMonthlySpend;
-
+  for (const entry of tools) {
     const plan = PLAN_MAP.get(entry.planId);
-    const planName = plan?.name ?? 'Unknown Plan';
-    const toolName = TOOL_NAMES[entry.toolId] ?? entry.toolId;
+    if (!plan) {
+      perTool.push({
+        toolId: entry.toolId,
+        currentMonthlySpend: entry.currentMonthlySpend,
+        monthlySavings: 0,
+        recommendation: 'optimal',
+        reason: `Could not verify plan pricing for ${entry.planId}.`,
+        credexOpportunity: false,
+      });
+      continue;
+    }
 
-    const recommendation = getBestRecommendation(entry, input.teamSize, input.primaryUseCase);
+    // 1. Oversized plan
+    const oversizedRes = checkOversizedSeats(entry, teamSize, plan);
+    if (oversizedRes) {
+      totalMonthlySavings += oversizedRes.saving;
+      perTool.push(buildResult(entry, oversizedRes));
+      continue;
+    }
 
-    totalMonthlySavings += recommendation.monthlySavings;
+    // 2. Paying above list price
+    const listPriceRes = checkAboveListPrice(entry, teamSize, plan);
+    if (listPriceRes) {
+      totalMonthlySavings += listPriceRes.saving;
+      perTool.push(buildResult(entry, listPriceRes));
+      continue;
+    }
 
-    const targetPlan = recommendation.targetPlanId
-      ? PLAN_MAP.get(recommendation.targetPlanId)
-      : undefined;
+    // 3. Overqualified tier
+    const tierRes = checkOverqualifiedTier(entry, teamSize, primaryUseCase, plan);
+    if (tierRes) {
+      totalMonthlySavings += tierRes.saving;
+      perTool.push(buildResult(entry, tierRes));
+      continue;
+    }
 
+    // 4. Cross-tool alternative
+    const altRes = checkCrossToolAlternative(entry, primaryUseCase, plan);
+    if (altRes) {
+      totalMonthlySavings += altRes.saving;
+      perTool.push(buildResult(entry, altRes));
+      continue;
+    }
+
+    // Default: Optimal
     perTool.push({
       toolId: entry.toolId,
-      toolName,
-      planName,
       currentMonthlySpend: entry.currentMonthlySpend,
-      recommendationType: recommendation.recommendationType,
-      targetPlanId: recommendation.targetPlanId,
-      targetPlanName: targetPlan?.name,
-      targetToolId: recommendation.targetToolId,
-      targetToolName: recommendation.targetToolId
-        ? TOOL_NAMES[recommendation.targetToolId]
-        : undefined,
-      monthlySavings: recommendation.monthlySavings,
-      reason: recommendation.reason,
-      detail: recommendation.detail,
+      monthlySavings: 0,
+      recommendation: 'optimal',
+      reason: entry.currentMonthlySpend === 0 
+        ? `${TOOL_NAMES[plan.toolId]} ${plan.name} is highly optimized because it is free.`
+        : `${TOOL_NAMES[plan.toolId]} ${plan.name} is the optimal choice for your team's size and workload.`,
+      credexOpportunity: false,
     });
   }
 
+  // Calculate annual savings
   const totalAnnualSavings = totalMonthlySavings * 12;
-  const credexRelevant = totalMonthlySavings >= CREDEX_THRESHOLD_MONTHLY;
-  const isOptimal = totalMonthlySavings === 0;
+
+  // Credex opportunity logic
+  // Surface Credex when projected annual savings exceed $6,000 (i.e. the audit identifies more than $500/month in potential savings), not based on gross spend.
+  const credexRelevant = totalMonthlySavings > CONFIG.CREDEX_SAVINGS_THRESHOLD_MONTHLY;
+
+  // Inject credexOpportunity flag onto tools that had savings
+  for (const t of perTool) {
+    if (credexRelevant && t.monthlySavings > 0) {
+      t.credexOpportunity = true;
+    } else {
+      t.credexOpportunity = false;
+    }
+  }
 
   return {
-    input,
     perTool,
-    totalMonthlySpend,
     totalMonthlySavings,
     totalAnnualSavings,
     credexRelevant,
-    isOptimal,
+    summary: null, // Left null until the async operation handles it or it remains null for fallback
   };
+}
+
+function buildResult(entry: ToolEntry, ruleRes: RuleResult): ToolAuditResult {
+  return {
+    toolId: entry.toolId,
+    currentMonthlySpend: entry.currentMonthlySpend,
+    monthlySavings: ruleRes.saving,
+    reason: ruleRes.reason,
+    credexOpportunity: false, // populated at end of runAudit
+    recommendation: ruleRes.recommendation,
+    ...('targetPlan' in ruleRes ? { targetPlan: ruleRes.targetPlan } : {})
+  } as ToolAuditResult;
 }

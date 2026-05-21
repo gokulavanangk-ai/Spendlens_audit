@@ -91,7 +91,7 @@ export default function AuditForm() {
       localStorage.removeItem('audit_configs')
       
       router.push(`/results/${data.slug}`)
-    } catch (err) {
+    } catch {
       setError('Something went wrong. Please try again.')
       setIsLoading(false)
     }

@@ -16,8 +16,8 @@ describe('already-optimal spend', () => {
       teamSize: 1,
       primaryUseCase: 'coding',
     });
-    expect(result.isOptimal).toBe(true);
-    expect(result.perTool[0].recommendationType).toBe('optimal');
+    expect(result.totalMonthlySavings).toBe(0);
+    expect(result.perTool[0].recommendation).toBe('optimal');
   });
 
   it('annual savings = monthly savings × 12', () => {
@@ -45,7 +45,8 @@ describe('already-optimal spend', () => {
       teamSize: 1,
       primaryUseCase: 'mixed',
     });
-    expect(result.totalMonthlySpend).toBe(40);
     expect(result.perTool).toHaveLength(2);
+    expect(result.perTool[0].currentMonthlySpend).toBe(20);
+    expect(result.perTool[1].currentMonthlySpend).toBe(20);
   });
 });

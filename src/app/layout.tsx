@@ -5,6 +5,7 @@ import "./globals.css";
 const inter = Inter({ subsets: ["latin"], variable: "--font-inter" });
 
 export const metadata: Metadata = {
+  metadataBase: new URL(process.env.NEXT_PUBLIC_BASE_URL || "https://spendlens.vercel.app"),
   title: "SpendLens | AI Spend Audit for Startups",
   description: "Instantly audit your startup's AI tool spend. Find overspend, discover cheaper alternatives, and get a personalized savings report.",
   openGraph: {
